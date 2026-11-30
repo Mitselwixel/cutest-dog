@@ -58,3 +58,11 @@ Files: `dog.jpg`, `main.py`, `README.md`, `BUILD_LOG.md`, `LICENSE` (MIT),
 
 BUILD ONLY — not bundled, not submitted. Bundle + submit are the top-level
 agent's job.
+
+## Revision (top-level, same run, 2026-11-30 ~19:45 UTC)
+- `check` failed thinking_revised: main.py was written once, never revised.
+- Fix: hardened the JPEG SOF parser in read_dimensions() to skip 0xFF fill
+  bytes before the marker code (marker/length offsets now relative to the
+  code byte). Verified: dog.jpg still passes (sha256 unchanged), and a
+  synthetic JPEG with FF FF FF fill bytes before SOF0 now parses 1024x1024
+  instead of misreading the marker.

@@ -66,25 +66,33 @@ def read_dimensions(data):
         if data[pos] != 0xFF:
             pos += 1
             continue
-        marker = data[pos + 1]
+        # Skip 0xFF fill bytes: the marker code is the first non-0xFF
+        # byte after the run, and the length field follows the code.
+        marker_pos = pos + 1
+        while marker_pos < len(data) and data[marker_pos] == 0xFF:
+            marker_pos += 1
+        if marker_pos >= len(data):
+            break
+        marker = data[marker_pos]
         if marker in SOF_MARKERS:
-            if pos + 9 > len(data):
+            if marker_pos + 8 > len(data):
                 break
-            height, width = struct.unpack(">HH", data[pos + 5:pos + 9])
+            height, width = struct.unpack(
+                ">HH", data[marker_pos + 4:marker_pos + 8])
             if width == 0 or height == 0:
                 fail("SOF marker carries zero dimensions",
                      EXIT_BAD_DIMENSIONS)
             return width, height
         if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD9:
-            # Standalone markers carry no length field; skip one byte.
-            pos += 2
+            # Standalone markers carry no length field; step past the code.
+            pos = marker_pos + 1
             continue
-        if pos + 4 > len(data):
+        if marker_pos + 3 > len(data):
             break
-        length = struct.unpack(">H", data[pos + 2:pos + 4])[0]
+        length = struct.unpack(">H", data[marker_pos + 1:marker_pos + 3])[0]
         if length < 2:
             fail("malformed JPEG segment length", EXIT_NOT_JPEG)
-        pos += 2 + length
+        pos = marker_pos + 1 + length
     fail("no SOF marker found in JPEG", EXIT_BAD_DIMENSIONS)
 
 
